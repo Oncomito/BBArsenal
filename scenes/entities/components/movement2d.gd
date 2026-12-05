@@ -1,4 +1,3 @@
-@tool
 @icon("res://assets/_project/node/movement.svg")
 class_name Movement2D
 extends Node2D

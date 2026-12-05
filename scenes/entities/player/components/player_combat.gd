@@ -1,4 +1,3 @@
-@tool
 class_name PlayerCombat
 extends Combat2D
 

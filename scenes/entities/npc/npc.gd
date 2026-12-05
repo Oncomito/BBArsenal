@@ -1,4 +1,3 @@
-@tool
 @icon("res://assets/_project/node/npc.svg")
 class_name NPC
 extends Entity2D

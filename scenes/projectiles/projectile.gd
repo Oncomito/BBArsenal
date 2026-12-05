@@ -73,6 +73,10 @@ func _on_body_entered(body: Node2D) -> void:
 	if _exploded:
 		return
 	if not is_parried:
+		var player := _find_player_for_body(body)
+		if is_instance_valid(player):
+			_hit_player(player)
+			return
 		if body.is_in_group("player"):
 			return
 		elif body is TileMapLayer or body is StaticBody2D:
@@ -98,11 +102,7 @@ func _on_area_entered(area: Area2D) -> void:
 		if area.name == "Hurtbox" or area.is_in_group("player_hurtbox"):
 			var player := _find_player_for_area(area)
 			if is_instance_valid(player) and player.is_in_group("player"):
-				if _is_player_attacking(player):
-					parry(player)
-				else:
-					Gamemanager.take_damage(damage)
-					_explode()
+				_hit_player(player)
 			return
 		if area.name == "Hitbox" or area.is_in_group("player_hitbox"):
 			var player := _find_player_for_area(area)
@@ -121,6 +121,24 @@ func _find_player_for_area(area: Area2D) -> Node2D:
 			return ancestor as Node2D
 		ancestor = ancestor.get_parent()
 	return null
+
+func _find_player_for_body(body: Node2D) -> Node2D:
+	var ancestor: Node = body
+	while is_instance_valid(ancestor):
+		if ancestor.is_in_group("player"):
+			return ancestor as Node2D
+		ancestor = ancestor.get_parent()
+	return null
+
+func _hit_player(player: Node2D) -> void:
+	if not is_instance_valid(player) or _exploded:
+		return
+	if _is_player_attacking(player):
+		parry(player)
+		return
+	if player.has_method("take_damage"):
+		player.call("take_damage", damage)
+	_explode()
 
 func _is_player_attacking(player: Node) -> bool:
 	if not is_instance_valid(player) or player is not Player:

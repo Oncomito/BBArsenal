@@ -1,4 +1,3 @@
-@tool
 class_name PlayerVisual
 extends Visual2D
 
@@ -108,3 +107,11 @@ func _on_animated_sprite_2d_animation_finished() -> void:
 	if actor.is_dead or actor.is_transitioning or actor.is_attacking:
 		return
 	_update_movement_animation()
+
+func _enter_tree() -> void:
+	if Engine.is_editor_hint():
+		set_process(false)
+		set_physics_process(false)
+		set_process_input(false)
+		set_process_unhandled_input(false)
+		return

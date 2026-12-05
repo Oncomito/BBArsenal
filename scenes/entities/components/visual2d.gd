@@ -1,4 +1,3 @@
-@tool
 @icon("res://assets/_project/node/visual.svg")
 class_name Visual2D
 extends Node2D

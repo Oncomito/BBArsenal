@@ -1,4 +1,3 @@
-@tool
 @icon("res://assets/_project/node/resource.svg")
 class_name Resource2D
 extends Node2D

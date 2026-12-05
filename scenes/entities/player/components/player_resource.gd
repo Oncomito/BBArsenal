@@ -1,4 +1,3 @@
-@tool
 class_name PlayerResource
 extends Resource2D
 

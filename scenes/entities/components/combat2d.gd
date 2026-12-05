@@ -1,4 +1,3 @@
-@tool
 @icon("res://assets/_project/node/combat.svg")
 class_name Combat2D
 extends Node2D

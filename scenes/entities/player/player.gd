@@ -1,4 +1,3 @@
-@tool
 @icon("res://assets/_project/node/player.svg")
 class_name Player
 extends Entity2D
@@ -42,7 +41,7 @@ signal dash_count_changed(current_count: int, max_count: int)
 @export_category("Energy & Shield")
 @export_subgroup("Energy")
 @export var max_energy: float = 100.0
-@export var dash_energy_cost: float = 20.0
+@export var dash_energy_cost: float = 33.3
 
 @export_subgroup("Energy Regeneration")
 @export var energy_regen_rate: float = 10.0
@@ -113,10 +112,10 @@ var _dash_hit_enemies: Array = []
 var flash_material: ShaderMaterial
 
 func _ready() -> void:
-	super._ready()
-
 	if Engine.is_editor_hint():
 		return
+
+	super._ready()
 
 	movement.setup(self)
 	combat.setup(self)
@@ -240,7 +239,7 @@ func _get_current_move_speed() -> float:
 	return normal_speed
 
 func get_max_dash_count() -> int:
-	return int(ceil(max_energy / maxf(dash_energy_cost, 1.0)))
+	return int(ceil(max_energy / dash_energy_cost))
 
 func _emit_energy_changed() -> void:
 	energy_changed.emit(energy, max_energy)

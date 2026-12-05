@@ -1,4 +1,3 @@
-@tool
 class_name PlayerMovement
 extends Movement2D
 
