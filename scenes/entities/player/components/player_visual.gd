@@ -1,13 +1,14 @@
-@tool
 class_name PlayerVisual
 extends Visual2D
 
+var actor: Player
+var _shake_intensity: float = 0.0
+var _shake_timer: float = 0.0
+var _shake_duration: float = 0.0
 var _locked_animation: String = ""
 
-var actor: Player
-
-func setup(player: Player) -> void:
-	actor = player
+func setup(_owner: Player) -> void:
+	actor = _owner
 
 func setup_flash_shader() -> void:
 	var shader := load("res://shaders/white_flash.gdshader") as Shader
@@ -32,31 +33,26 @@ func camera_shake(intensity: float, duration: float = 0.2) -> void:
 	if scaled_intensity <= 0.0 or duration <= 0.0:
 		return
 
-	if scaled_intensity >= actor._shake_intensity or actor._shake_timer <= 0.0:
-		actor._shake_intensity = scaled_intensity
-		actor._shake_duration = duration
-		actor._shake_timer = duration
+	if scaled_intensity >= _shake_intensity or _shake_timer <= 0.0:
+		_shake_intensity = scaled_intensity
+		_shake_duration = duration
+		_shake_timer = duration
 
 func update_camera_shake(delta: float) -> void:
 	if not is_instance_valid(actor.camera):
 		return
 
-	if actor._shake_timer > 0.0:
-		actor._shake_timer = maxf(actor._shake_timer - delta, 0.0)
-		var progress: float = actor._shake_timer / actor._shake_duration if actor._shake_duration > 0.0 else 0.0
-		var strength: float = actor._shake_intensity * progress
+	if _shake_timer > 0.0:
+		_shake_timer = maxf(_shake_timer - delta, 0.0)
+		var progress: float = _shake_timer / _shake_duration if _shake_duration > 0.0 else 0.0
+		var strength: float = _shake_intensity * progress
 		actor.camera.offset = Vector2(
 			randf_range(-strength, strength),
 			randf_range(-strength, strength)
 		)
 	else:
 		actor.camera.offset = Vector2.ZERO
-		actor._shake_intensity = 0.0
-
-func hitstop(time_scale: float = 0.05, duration: float = 0.05) -> void:
-	Engine.time_scale = time_scale
-	await actor.get_tree().create_timer(duration, true, false, true).timeout
-	Engine.time_scale = 1.0
+		_shake_intensity = 0.0
 
 func spawn_hit_effect(
 	world_position: Vector2,
@@ -72,6 +68,11 @@ func spawn_hit_effect(
 	hit.scale = effect_scale
 	hit.animation_name = animation_name
 	current_scene.call_deferred("add_child", hit)
+
+func hitstop(time_scale: float = 0.05, duration: float = 0.05) -> void:
+	Engine.time_scale = time_scale
+	await actor.get_tree().create_timer(duration, true, false, true).timeout
+	Engine.time_scale = 1.0
 
 func _play_animation(animation_name: String) -> void:
 	if not _locked_animation.is_empty():
@@ -90,9 +91,9 @@ func _update_movement_animation() -> void:
 	var input_direction := Input.get_vector(
 		"player_left", "player_right", "player_up", "player_down"
 	)
-	if actor.movement.is_dashing:
+	if actor.is_dashing:
 		_play_animation("run_" + actor.facing_direction)
-	elif not actor.combat.is_attacking:
+	elif not actor.is_attacking:
 		if input_direction != Vector2.ZERO:
 			_play_animation("run_" + actor.facing_direction)
 		else:
@@ -103,6 +104,14 @@ func _on_animated_sprite_2d_animation_finished() -> void:
 		return
 
 	_locked_animation = ""
-	if actor.is_dead or actor.is_transitioning or actor.combat.is_attacking:
+	if actor.is_dead or actor.is_transitioning or actor.is_attacking:
 		return
 	_update_movement_animation()
+
+func _enter_tree() -> void:
+	if Engine.is_editor_hint():
+		set_process(false)
+		set_physics_process(false)
+		set_process_input(false)
+		set_process_unhandled_input(false)
+		return

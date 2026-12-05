@@ -39,7 +39,7 @@ alignment = 1
 [node name="Game" type="Label" parent="VBoxContainer" unique_id=546445225]
 layout_mode = 2
 theme_override_fonts/font = ExtResource("2_50xe1")
-text = "Please choose"
+text = "Choose Gamemode"
 horizontal_alignment = 1
 
 [node name="Start" type="Button" parent="VBoxContainer" unique_id=419441130]
@@ -58,6 +58,7 @@ theme_override_fonts/font = ExtResource("2_50xe1")
 text = "Endless"
 
 [node name="BossDev" type="Button" parent="VBoxContainer" unique_id=1492837105]
+visible = false
 layout_mode = 2
 theme_override_fonts/font = ExtResource("2_50xe1")
 text = "Boss (Dev)"

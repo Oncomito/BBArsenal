@@ -119,32 +119,16 @@ show_percentage = false
 
 [node name="mark-1" type="Panel" parent="Panel" unique_id=311453294]
 layout_mode = 0
-offset_left = 373.0
-offset_right = 380.0
+offset_left = 306.0
+offset_right = 313.0
 offset_bottom = 23.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_hwttb")
 
 [node name="mark-2" type="Panel" parent="Panel" unique_id=42256685]
 layout_mode = 0
-offset_left = 278.0
-offset_right = 285.0
-offset_bottom = 23.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_hwttb")
-
-[node name="mark-3" type="Panel" parent="Panel" unique_id=453851376]
-layout_mode = 0
-offset_left = 183.0
-offset_right = 190.0
-offset_bottom = 23.0
-mouse_filter = 2
-theme_override_styles/panel = SubResource("StyleBoxFlat_hwttb")
-
-[node name="mark-4" type="Panel" parent="Panel" unique_id=253173910]
-layout_mode = 0
-offset_left = 88.0
-offset_right = 95.0
+offset_left = 150.0
+offset_right = 157.0
 offset_bottom = 23.0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("StyleBoxFlat_hwttb")

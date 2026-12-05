@@ -41,7 +41,7 @@ project/assembly_name="HavenJakarta"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/godot_super-wakatime/plugin.cfg")
+enabled=PackedStringArray()
 
 [global_group]
 

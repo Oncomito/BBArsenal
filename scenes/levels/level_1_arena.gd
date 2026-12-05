@@ -13,6 +13,7 @@ const MOBILE_HUD_UI_SCENE := preload("res://scenes/ui/mobile/mobile_hud.tscn")
 const LEVELS_UI_SCENE := preload("res://scenes/ui/hud/levels_ui.tscn")
 const PAUSE_MENU_UI_SCENE := preload("res://scenes/ui/menus/pause_menu.tscn")
 const GAME_OVER_UI_SCENE := preload("res://scenes/ui/menus/game_over.tscn")
+const ENDING_UI_SCENE := preload("res://scenes/ui/menus/the_end_?.tscn")
 
 @export var max_floor_in_scene: int = 10
 @export var next_level_scene: PackedScene = preload("res://scenes/levels/level_2_crossroads.tscn")
@@ -235,7 +236,7 @@ func _start_tutorial() -> void:
 	ui_parent.add_child(dash_ui)
 	while is_inside_tree():
 		await get_tree().process_frame
-		if is_instance_valid(player) and bool(player.movement.is_dashing):
+		if is_instance_valid(player) and bool(player.is_dashing):
 			break
 	await get_tree().create_timer(0.35).timeout
 	if is_instance_valid(dash_ui):
@@ -248,7 +249,7 @@ func _start_tutorial() -> void:
 	ui_parent.add_child(parry_ui)
 	while is_inside_tree():
 		await get_tree().process_frame
-		if is_instance_valid(player) and bool(player.combat.is_attacking):
+		if is_instance_valid(player) and bool(player.is_attacking):
 			break
 	await get_tree().create_timer(0.35).timeout
 	if is_instance_valid(parry_ui):
@@ -261,7 +262,7 @@ func _start_tutorial() -> void:
 	ui_parent.add_child(shield_ui)
 	while is_inside_tree():
 		await get_tree().process_frame
-		if is_instance_valid(player) and bool(player.combat.is_shield_active):
+		if is_instance_valid(player) and bool(player.is_shield_active):
 			break
 	await get_tree().create_timer(0.35).timeout
 	if is_instance_valid(shield_ui):
@@ -325,7 +326,11 @@ func _on_all_enemies_cleared() -> void:
 
 	AudioManager.play_sfx("blast", 0.75, 2.0)
 	if is_instance_valid(player):
-		player.visual.camera_shake(14.0, 0.3)
+		player.camera_shake(14.0, 0.3)
+
+	if GameManager and GameManager.game_mode == "levels" and GameManager.get_level_code() == "1.9":
+		await _transition_to_ending()
+		return
 
 	if trap_door_zone:
 		trap_door_zone.set_deferred("monitoring", true)
@@ -410,3 +415,18 @@ func _transition_to_next_scene() -> void:
 			GameManager.call_deferred("fade_from_black", 0.3, 0.35)
 		if GameManager and GameManager.has_method("notify_level_started"):
 			GameManager.call_deferred("notify_level_started")
+
+func _transition_to_ending() -> void:
+	for proj in get_tree().get_nodes_in_group("projectile"):
+		if is_instance_valid(proj):
+			proj.queue_free()
+
+	if GameManager and GameManager.has_method("fade_to_black"):
+		await GameManager.fade_to_black(0.25)
+
+	if not is_inside_tree():
+		return
+
+	get_tree().change_scene_to_packed(ENDING_UI_SCENE)
+	if GameManager and GameManager.has_method("fade_from_black"):
+		GameManager.call_deferred("fade_from_black", 0.3, 0.35)

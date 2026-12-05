@@ -113,8 +113,11 @@ height = 234.0
 collision_layer = 8
 collision_mask = 4
 script = ExtResource("1_f0rex")
+speed = 180.0
 health_bar = NodePath("Stats/Health")
 cooldown_bar = NodePath("Stats/Cooldown")
+damage = 10.0
+max_health = 360.0
 movement = NodePath("Movement")
 visual = NodePath("Visual")
 combat = NodePath("Combat")
@@ -134,8 +137,8 @@ offset_right = 147.0
 offset_bottom = -266.0
 theme_override_styles/background = SubResource("StyleBoxFlat_3qjkr")
 theme_override_styles/fill = SubResource("StyleBoxFlat_sgj0o")
-max_value = 180.0
-value = 180.0
+max_value = 360.0
+value = 360.0
 show_percentage = false
 
 [node name="Cooldown" type="ProgressBar" parent="Stats" unique_id=793550227]
@@ -147,15 +150,17 @@ offset_bottom = -260.0
 theme_override_styles/background = SubResource("StyleBoxFlat_fvs4a")
 theme_override_styles/fill = SubResource("StyleBoxFlat_t1djm")
 max_value = 2.0
+value = 2.0
 show_percentage = false
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1170252100]
 position = Vector2(-5, -32)
 shape = SubResource("RectangleShape2D_body")
 
-[node name="Visual" type="Node2D" parent="." unique_id=1287440790 node_paths=PackedStringArray("sprite")]
+[node name="Visual" type="Node2D" parent="." unique_id=1751703181 node_paths=PackedStringArray("sprite")]
 script = ExtResource("2_fxiv2")
 sprite = NodePath("AnimatedSprite2D")
+metadata/_custom_type_script = "uid://olu1e3l3kwms"
 
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="Visual" unique_id=260769817]
 position = Vector2(-0.69488525, -123.694885)
@@ -165,9 +170,10 @@ animation = &"walk"
 autoplay = "walk"
 frame_progress = 0.6293927
 
-[node name="Movement" type="Node2D" parent="." unique_id=809624366 node_paths=PackedStringArray("bodybox")]
+[node name="Movement" type="Node2D" parent="." unique_id=1961808407 node_paths=PackedStringArray("bodybox")]
 script = ExtResource("4_tqxph")
 bodybox = NodePath("Bodybox")
+metadata/_custom_type_script = "uid://c4iqnodqkp4gg"
 
 [node name="Bodybox" type="StaticBody2D" parent="Movement" unique_id=23269828]
 collision_layer = 2
@@ -178,9 +184,10 @@ script = ExtResource("5_nw3om")
 position = Vector2(-5, -117)
 shape = SubResource("CapsuleShape2D_sgj0o")
 
-[node name="Combat" type="Node2D" parent="." unique_id=801360229 node_paths=PackedStringArray("hitbox")]
+[node name="Combat" type="Node2D" parent="." unique_id=2133438786 node_paths=PackedStringArray("hitbox")]
 script = ExtResource("6_q5tny")
 hitbox = NodePath("Hitbox")
+metadata/_custom_type_script = "uid://bc5y5abfxfry2"
 
 [node name="Hitbox" type="Area2D" parent="Combat" unique_id=1894012301]
 collision_layer = 0
@@ -191,9 +198,10 @@ script = ExtResource("3_rl1l3")
 position = Vector2(-1, 0)
 shape = SubResource("CircleShape2D_behr0")
 
-[node name="Resource" type="Node2D" parent="." unique_id=1394110877 node_paths=PackedStringArray("hurtbox")]
+[node name="Resource" type="Node2D" parent="." unique_id=683913496 node_paths=PackedStringArray("hurtbox")]
 script = ExtResource("8_qemgw")
 hurtbox = NodePath("Hurtbox")
+metadata/_custom_type_script = "uid://dpa1lqqjxp5yg"
 
 [node name="Hurtbox" type="Area2D" parent="Resource" unique_id=237004525]
 collision_layer = 0

@@ -1,4 +1,3 @@
-@tool
 @icon("res://assets/_project/node/player.svg")
 class_name Player
 extends Entity2D
@@ -17,51 +16,122 @@ signal energy_changed(current_energy: float, max_energy: float)
 signal player_died
 signal dash_count_changed(current_count: int, max_count: int)
 
-@export_category("Camera Shake")
+
+@export_category("Movement")
+@export_subgroup("Normal")
+@export var speed: float = 1945.0
+@export var acceleration: float = 1945.0
+@export var friction: float = 1800.0
+
+@export_subgroup("Dash")
+@export var dash_speed_multiplier: float = 2.5
+@export var dash_cooldown: float = 0.2
+@export var dash_duration: float = 0.16
+
+@export_subgroup("Bounce")
+@export_range(1.0, 2.0, 0.05) var dash_bounce_factor: float = 1.1
+@export var dash_bounce_acceleration_multiplier: float = 1.12
+@export var bounce_factor: float = 1.0
+@export var bounce_lockout: float = 0.06
+@export var min_bounce_speed: float = 0.0
+@export var max_bounce_speed: float = 4200.0
+@export var max_bounce_acceleration: float = 2800.0
+@export var bounce_boost_decay: float = 2000.0
+
+@export_category("Energy & Shield")
+@export_subgroup("Energy")
+@export var max_energy: float = 100.0
+@export var dash_energy_cost: float = 33.3
+
+@export_subgroup("Energy Regeneration")
+@export var energy_regen_rate: float = 10.0
+@export var energy_regen_delay: float = 1.0
+@export var energy_exhausted_regen_delay: float = 1.5
+
+@export_subgroup("Exhausted Movement")
+@export_range(0.1, 1.0, 0.05) var exhausted_speed_multiplier: float = 0.1
+
+@export_subgroup("Shield")
+@export var shield_drain_rate: float = 10.0
+@export var shield_damage_energy_multiplier: float = 1.2
+
+@export_category("Combat")
+@export_subgroup("Dash Attack")
+@export var dash_damage: float = 35.0
+@export_range(0.0, 1.0, 0.05) var speed_damage_min_speed_ratio: float = 0.5
+@export var dash_hit_radius: float = 200.0
+@export var dash_final_bounce_factor: float = 1.02
+@export var bounce_attack_window: float = 0.75
+
+@export_subgroup("Dash Defense")
+@export var dash_invulnerability_duration: float = 0.25
+
+@export_subgroup("Parry")
+@export var parry_cooldown: float = 0.75
+@export var parry_radius: float = 140.0
+@export var parry_invulnerability_duration: float = 0.2
+
+@export_category("Targeting")
+@export_subgroup("Hit Centers")
+@export var player_hit_center_offset: Vector2 = Vector2(0.0, -75.0)
+@export var enemy_hit_center_offset: Vector2 = Vector2(0.0, -115.0)
+
+@export_category("Feedback")
+@export_subgroup("Camera Shake")
 @export_range(0.0, 5.0, 0.1) var shake_multiplier: float = 1.0
+
+@export_subgroup("Wall Impact Shake")
 @export var wall_hit_shake_min: float = 10.0
 @export var wall_hit_shake_max: float = 28.0
 @export var wall_hit_shake_duration: float = 0.15
+
+@export_subgroup("Damage Shake")
 @export var damage_shake_intensity: float = 48.0
 @export var damage_shake_duration: float = 0.28
 
-@onready var normal_speed: float = movement.speed
-@onready var base_acceleration: float = movement.acceleration
-@onready var energy: float = movement.max_energy
+
+var normal_speed: float = speed
+var base_acceleration: float = acceleration
+var energy: float = 100.0
+var energy_regen_wait_timer: float = 0.0
+var dash_cooldown_timer: float = 0.0
+var parry_cooldown_timer: float = 0.0
+var _invulnerability_timer: float = 0.0
+var _bounce_attack_timer: float = 0.0
 
 var is_exhausted: bool = false
-
+var is_dashing: bool = false
 var facing_direction: String = "down"
+var is_invulnerable: bool = false
+var is_attacking: bool = false
+var is_shield_active: bool = false
 var is_transitioning: bool = false
 
-var _shake_intensity: float = 0.0
-var _shake_timer: float = 0.0
-var _shake_duration: float = 0.0
+var _dash_hit_enemies: Array = []
+
 var flash_material: ShaderMaterial
 
 func _ready() -> void:
-	super._ready()
+	if Engine.is_editor_hint():
+		return
 
-	controllable = true
+	super._ready()
 
 	movement.setup(self)
 	combat.setup(self)
 	resource.setup(self)
 	visual.setup(self)
 
-	if Engine.is_editor_hint():
-		return
-
 	add_to_group("player")
-	GameManager.player_heal.connect(resource.heal)
-	GameManager.player_energize.connect(resource.energize)
+	GameManager.player_heal.connect(heal)
+	GameManager.player_energize.connect(energize)
 
-	if has_node("Shield") and is_instance_valid(combat.shield):
+	if is_instance_valid(combat.shield):
 		combat.shield.setup(self)
 
-	normal_speed = movement.speed
-	base_acceleration = movement.acceleration
-	energy = movement.max_energy
+	normal_speed = speed
+	base_acceleration = acceleration
+	energy = max_energy
 	is_exhausted = false
 	is_dead = false
 
@@ -87,64 +157,103 @@ func _physics_process(delta: float) -> void:
 	movement.handle_bounce(pre_collision_velocity)
 
 	var current_speed := velocity.length()
-	var minimum_damage_speed: float = normal_speed * combat.speed_damage_min_speed_ratio
+	var minimum_damage_speed := normal_speed * speed_damage_min_speed_ratio
 	if current_speed >= minimum_damage_speed:
 		combat.handle_speed_damage(current_speed)
-	elif combat._bounce_attack_timer <= 0.0:
-		combat._dash_hit_enemies.clear()
-		combat.bounce_combo = 0
+	elif _bounce_attack_timer <= 0.0:
+		_dash_hit_enemies.clear()
 
-	if combat.is_attacking:
+	if is_attacking:
 		combat.check_parry()
 
+
+func can_dash() -> bool:
+	return movement.can_dash()
+
+func perform_dash(direction: Vector2 = Vector2.ZERO) -> void:
+	movement.perform_dash(direction)
+
+func _perform_dash(direction: Vector2 = Vector2.ZERO) -> void:
+	perform_dash(direction)
+
+func can_parry() -> bool:
+	return combat.can_parry()
+
+func perform_parry() -> void:
+	combat.perform_parry()
+
+func _perform_parry() -> void:
+	perform_parry()
 
 func _unhandled_input(event: InputEvent) -> void:
 	if is_transitioning or is_dead or get_tree().paused:
 		return
 
-	if event.is_action_pressed("player_dash") and movement.can_dash():
+	if event.is_action_pressed("player_dash") and can_dash():
 		get_viewport().set_input_as_handled()
-		movement.perform_dash()
-	elif event.is_action_pressed("player_shield") and not movement.is_dashing:
+		perform_dash()
+	elif event.is_action_pressed("player_shield") and not is_dashing:
 		get_viewport().set_input_as_handled()
-		combat.toggle_shield()
-	elif event.is_action_pressed("player_parry") and combat.can_parry():
+		toggle_shield()
+	elif event.is_action_pressed("player_parry") and can_parry():
 		get_viewport().set_input_as_handled()
-		combat.perform_parry()
+		perform_parry()
+
+
+func toggle_shield() -> void:
+	resource.toggle_shield()
+
+func _toggle_shield() -> void:
+	toggle_shield()
+
+func _activate_shield() -> void:
+	resource.activate_shield()
+
+func _deactivate_shield() -> void:
+	resource.deactivate_shield()
+
+func take_damage(amount: float) -> void:
+	resource.take_damage(amount)
+
+func heal(amount: float) -> void:
+	resource.heal(amount)
+
+func energize(amount: float) -> void:
+	resource.energize(amount)
 
 func die() -> void:
 	if is_dead:
 		return
-	if combat.is_shield_active:
+	if is_shield_active:
 		resource.deactivate_shield()
 	is_dead = true
 	velocity = Vector2.ZERO
 	player_died.emit()
 
 
-func get_current_move_speed() -> float:
-	if movement.is_dashing:
-		return normal_speed * movement.dash_speed_multiplier
+func _get_current_move_speed() -> float:
+	if is_dashing:
+		return normal_speed * dash_speed_multiplier
 	if is_exhausted or energy <= 0.0:
-		return normal_speed * combat.exhausted_speed_multiplier
+		return normal_speed * exhausted_speed_multiplier
 	return normal_speed
 
 func get_max_dash_count() -> int:
-	return int(ceil(movement.max_energy / maxf(movement.dash_energy_cost, 1.0)))
+	return int(ceil(max_energy / dash_energy_cost))
 
 func _emit_energy_changed() -> void:
-	energy_changed.emit(energy, movement.max_energy)
+	energy_changed.emit(energy, max_energy)
 	dash_count_changed.emit(get_dash_count(), get_max_dash_count())
 
 func get_dash_count() -> int:
-	if movement.dash_energy_cost <= 0.0 or energy <= 0.0:
+	if dash_energy_cost <= 0.0 or energy <= 0.0:
 		return 0
-	return int(ceil(energy / movement.dash_energy_cost))
+	return int(ceil(energy / dash_energy_cost))
 
 func get_dash_recharge_ratio() -> float:
-	if movement.max_energy <= 0.0:
+	if max_energy <= 0.0:
 		return 1.0
-	return clampf(energy / movement.max_energy, 0.0, 1.0)
+	return clampf(energy / max_energy, 0.0, 1.0)
 
 func _update_facing_direction(direction: Vector2) -> void:
 	if direction == Vector2.ZERO:
@@ -168,13 +277,85 @@ func _get_facing_direction_vector() -> Vector2:
 		_:
 			return Vector2.DOWN
 
+
+func _handle_bounce(pre_collision_velocity: Vector2) -> void:
+	movement.handle_bounce(pre_collision_velocity)
+
+func _handle_speed_damage(current_speed: float) -> void:
+	combat.handle_speed_damage(current_speed)
+
+func _check_parry() -> void:
+	combat.check_parry()
+
+func _handle_energy_regen(delta: float) -> void:
+	resource.update_energy_regeneration(delta)
+
+func _handle_shield(delta: float) -> void:
+	resource.update_shield(delta)
+
+func _on_dash_hit(hit_position: Vector2) -> void:
+	_spawn_hit_effect(hit_position, Vector2(2.5, 2.5), "arcane")
+	AudioManager.play_sfx("blast", 1.6, -4.0)
+	camera_shake(10.0, 0.15)
+
+func _on_successful_parry(world_position: Vector2) -> void:
+	combat.successful_parry(world_position)
+
+func _spawn_hit_effect(
+	world_position: Vector2,
+	effect_scale: Vector2,
+	animation_name: String
+) -> void:
+	visual.spawn_hit_effect(world_position, effect_scale, animation_name)
+
+func _setup_flash_shader() -> void:
+	visual.setup_flash_shader()
+
+func flash_white(duration: float = 0.1) -> void:
+	visual.flash_white(duration)
+
+func camera_shake(intensity: float, duration: float = 0.2) -> void:
+	visual.camera_shake(intensity, duration)
+
+func _update_camera_shake(delta: float) -> void:
+	visual.update_camera_shake(delta)
+
+func _input_move(delta: float) -> void:
+	movement.input_move(delta)
+
+func _decay_bounce_boost(delta: float) -> void:
+	movement.decay_bounce_boost(delta)
+
+func _update_timers(delta: float) -> void:
+	movement.update_timers(delta)
+
+
+func _update_movement_animation() -> void:
+	visual._update_movement_animation()
+
+func _play_animation(animation_name: String) -> void:
+	visual._play_animation(animation_name)
+
+func _play_locked_animation(animation_name: String) -> void:
+	visual._play_locked_animation(animation_name)
+
+func _on_dash_timer_timeout() -> void:
+	movement.on_dash_timer_timeout()
+
+func _on_parry_timer_timeout() -> void:
+	combat._on_parry_timer_timeout()
+
+func _on_animated_sprite_2d_animation_finished() -> void:
+	visual._on_animated_sprite_2d_animation_finished()
+
+
 func _begin_transition_state() -> void:
-	combat.deactivate_shield()
+	resource.deactivate_shield()
 	is_transitioning = true
-	combat.is_invulnerable = true
-	combat._invulnerability_timer = 0.0
-	movement.is_dashing = false
-	combat.is_attacking = false
+	is_invulnerable = true
+	_invulnerability_timer = 0.0
+	is_dashing = false
+	is_attacking = false
 	visual._locked_animation = ""
 	velocity = Vector2.ZERO
 	movement.dash_timer.stop()
@@ -185,7 +366,7 @@ func prepare_drop_in(target_global_position: Vector2) -> void:
 	global_position = target_global_position
 	camera.reset_smoothing()
 	facing_direction = "down"
-	visual._play_animation("idle_down")
+	_play_animation("idle_down")
 
 	sprite.visible = true
 	sprite.modulate = Color.WHITE
@@ -207,8 +388,8 @@ func play_drop_in_animation(target_global_position: Vector2) -> void:
 		return
 
 	AudioManager.play_sfx("blast", 1.15, -2.0)
-	visual.camera_shake(18.0, 0.25)
-	visual.spawn_hit_effect(global_position, Vector2(5.0, 5.0), "holy")
+	camera_shake(18.0, 0.25)
+	_spawn_hit_effect(global_position, Vector2(5.0, 5.0), "holy")
 
 	sprite.scale = Vector2(4.7, 3.3)
 	var bounce_tween := create_tween().set_parallel(true)
@@ -244,12 +425,12 @@ func play_drop_in_animation(target_global_position: Vector2) -> void:
 	await settle_tween.finished
 
 	is_transitioning = false
-	combat.is_invulnerable = false
+	is_invulnerable = false
 
 func play_jump_into_trapdoor(trapdoor_global_position: Vector2) -> void:
 	_begin_transition_state()
 	facing_direction = "down"
-	visual._play_animation("idle_down")
+	_play_animation("idle_down")
 	AudioManager.play_sfx("ting", 1.35, 0.0)
 
 	var jump_up := create_tween().set_parallel(true)

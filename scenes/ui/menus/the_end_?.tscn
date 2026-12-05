@@ -1,0 +1,71 @@
+[gd_scene format=3 uid="uid://c2malppk2fiv6"]
+
+[ext_resource type="Script" path="res://scenes/ui/menus/the_end.gd" id="1_script"]
+[ext_resource type="FontFile" uid="uid://rj7dwdgpy2oc" path="res://assets/fonts/Sandra.ttf" id="2_cyej0"]
+
+[sub_resource type="FontVariation" id="FontVariation_6tw0m"]
+base_font = ExtResource("2_cyej0")
+
+[node name="The End?" type="Control" unique_id=2017265473]
+process_mode = 3
+texture_filter = 6
+script = ExtResource("1_script")
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+
+[node name="ColorRect" type="ColorRect" parent="." unique_id=551164410]
+layout_mode = 0
+offset_left = -81.0
+offset_top = -89.0
+offset_right = 1991.0
+offset_bottom = 1141.0
+mouse_filter = 2
+color = Color(0.20147124, 0.47500044, 0.31172463, 0.52156866)
+
+[node name="VBoxContainer" type="VBoxContainer" parent="." unique_id=136006360]
+layout_mode = 0
+offset_left = 700.0
+offset_top = 365.0
+offset_right = 900.0
+offset_bottom = 500.0
+scale = Vector2(3, 3)
+alignment = 1
+
+[node name="Game" type="Label" parent="VBoxContainer" unique_id=2020790400]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_cyej0")
+text = "You Win!"
+horizontal_alignment = 1
+
+[node name="Game2" type="Label" parent="VBoxContainer" unique_id=2035263267]
+custom_maximum_size = Vector2(200, 2000)
+propagate_maximum_size = true
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_cyej0")
+theme_override_font_sizes/font_size = 10
+text = "
+You have reached the end of this Alpha release!
+Thanks for playing!
+Stay tuned for the next update and releases!
+"
+horizontal_alignment = 1
+autowrap_mode = 3
+
+[node name="Restart" type="Button" parent="VBoxContainer" unique_id=1218565675]
+visible = false
+layout_mode = 2
+theme_override_fonts/font = SubResource("FontVariation_6tw0m")
+text = "Restart"
+
+[node name="MainMenu" type="Button" parent="VBoxContainer" unique_id=176293138]
+layout_mode = 2
+theme_override_fonts/font = ExtResource("2_cyej0")
+text = "main menu"
+
+[connection signal="pressed" from="VBoxContainer/Restart" to="." method="_on_restart_pressed"]
+[connection signal="pressed" from="VBoxContainer/MainMenu" to="." method="_on_main_menu_pressed"]
