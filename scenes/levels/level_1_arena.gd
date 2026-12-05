@@ -13,6 +13,7 @@ const MOBILE_HUD_UI_SCENE := preload("res://scenes/ui/mobile/mobile_hud.tscn")
 const LEVELS_UI_SCENE := preload("res://scenes/ui/hud/levels_ui.tscn")
 const PAUSE_MENU_UI_SCENE := preload("res://scenes/ui/menus/pause_menu.tscn")
 const GAME_OVER_UI_SCENE := preload("res://scenes/ui/menus/game_over.tscn")
+const ENDING_UI_SCENE := preload("res://scenes/ui/menus/the_end_?.tscn")
 
 @export var max_floor_in_scene: int = 10
 @export var next_level_scene: PackedScene = preload("res://scenes/levels/level_2_crossroads.tscn")
@@ -327,6 +328,10 @@ func _on_all_enemies_cleared() -> void:
 	if is_instance_valid(player):
 		player.camera_shake(14.0, 0.3)
 
+	if GameManager and GameManager.game_mode == "levels" and GameManager.get_level_code() == "1.9":
+		await _transition_to_ending()
+		return
+
 	if trap_door_zone:
 		trap_door_zone.set_deferred("monitoring", true)
 		await get_tree().create_timer(0.35).timeout
@@ -410,3 +415,18 @@ func _transition_to_next_scene() -> void:
 			GameManager.call_deferred("fade_from_black", 0.3, 0.35)
 		if GameManager and GameManager.has_method("notify_level_started"):
 			GameManager.call_deferred("notify_level_started")
+
+func _transition_to_ending() -> void:
+	for proj in get_tree().get_nodes_in_group("projectile"):
+		if is_instance_valid(proj):
+			proj.queue_free()
+
+	if GameManager and GameManager.has_method("fade_to_black"):
+		await GameManager.fade_to_black(0.25)
+
+	if not is_inside_tree():
+		return
+
+	get_tree().change_scene_to_packed(ENDING_UI_SCENE)
+	if GameManager and GameManager.has_method("fade_from_black"):
+		GameManager.call_deferred("fade_from_black", 0.3, 0.35)
